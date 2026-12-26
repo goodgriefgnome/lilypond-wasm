@@ -75,6 +75,17 @@ await compiler.preload({
 })
 ```
 
+## Faster SVG
+
+SVG on its own is drawn by LilyPond's SVG backend. Cairo is several times faster: for a one-page
+score in Chrome on an M1, 0.7 s instead of 4.2 s.
+
+```js
+const result = await compile(source, { format: 'svg', backend: 'cairo' })
+```
+
+Its files are larger, and can't link notes to their place in the source.
+
 ## Batch compilation
 
 If compiling a batch, then you can reduce some of the cost by making a reusable compiler.
