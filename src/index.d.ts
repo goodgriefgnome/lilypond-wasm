@@ -1,6 +1,6 @@
 import type { CompileOptions as InternalCompileOptions } from './runtime.mjs'
 
-export type { LilyPondFormat } from './runtime.mjs'
+export type { LilyPondBackend, LilyPondFormat } from './runtime.mjs'
 
 export interface CompileOptions extends Omit<InternalCompileOptions, 'assets' | 'wasmModule'> {
   /** Aborting terminates the worker mid-compile, in every environment. The promise rejects

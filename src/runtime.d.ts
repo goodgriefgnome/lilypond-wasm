@@ -1,4 +1,5 @@
 export type LilyPondFormat = 'svg' | 'pdf' | 'png' | 'ps' | 'eps' | 'midi'
+export type LilyPondBackend = 'svg' | 'cairo'
 export type RuntimeAssets = readonly (readonly [path: string, bytes: Uint8Array])[]
 
 export interface CompileOptions {
@@ -17,9 +18,13 @@ export interface CompileOptions {
    *  output files are always named `score.*` regardless. */
   readonly filename?: string
   /** One format or several. MIDI is written whenever the score has a \midi block; 'midi'
-   *  alone skips engraving. SVG on its own uses LilyPond's SVG backend, everything else Cairo.
+   *  alone skips engraving. SVG on its own uses LilyPond's SVG backend unless `backend` says
+   *  otherwise, everything else Cairo.
    *  EPS must be requested alone: LilyPond then writes one file per system. */
   readonly format?: LilyPondFormat | readonly LilyPondFormat[]
+  /** What draws SVG on its own. 'cairo' is several times faster on real scores, but its files
+   *  are larger and can't link notes to the source. Default: 'svg'. */
+  readonly backend?: LilyPondBackend
   /** Dots per inch for PNG output, 10 to 1200 (LilyPond's default is 101). */
   readonly resolution?: number
   /** A file from `files` passed as `-dinclude-settings`. */

@@ -122,6 +122,7 @@ function withFontDirectory(conf) {
   return text.replace('</fontconfig>', '  <dir>/fonts</dir>\n</fontconfig>')
 }
 
+const BACKENDS = ['svg', 'cairo']
 const FORMATS = ['svg', 'pdf', 'png', 'ps', 'eps', 'midi']
 
 /**
@@ -129,15 +130,17 @@ const FORMATS = ['svg', 'pdf', 'png', 'ps', 'eps', 'midi']
  * depends on what was asked for:
  *
  *   - `-dbackend=svg` is LilyPond's own writer. It emits notation glyphs as paths with the
- *     staff geometry LilyPond intends, and it is the only backend that can write SVG alone.
+ *     staff geometry LilyPond intends, and it can link notes to the source. It is the default
+ *     for SVG alone.
  *   - `-dbackend=cairo` is the one that can write PDF, PNG, PS and EPS, so anything involving
  *     those goes through Cairo — including a request that mixes SVG with them, because one
- *     LilyPond run has one backend.
+ *     LilyPond run has one backend. It is also several times faster, so `backend: 'cairo'`
+ *     chooses it for SVG alone.
  *
  * MIDI is orthogonal: it comes from the score's own \midi block whichever backend is loaded,
  * so 'midi' alone still needs a backend selected, with page output switched off.
  */
-function outputArgs(format, resolution) {
+function outputArgs(format, resolution, backend) {
   const formats = new Set(Array.isArray(format) ? format : [format])
   for (const f of formats) if (!FORMATS.includes(f)) throw new Error(`Unsupported format: ${f}`)
   if (formats.size === 0) throw new Error('No output format requested')
@@ -150,8 +153,13 @@ function outputArgs(format, resolution) {
   // LilyPond's EPS mode writes one file per system and silently replaces every other format.
   if (formats.has('eps') && graphical.length > 1)
     throw new Error('EPS cannot be combined with other graphical formats')
+  if (backend !== undefined && !BACKENDS.includes(backend))
+    throw new Error(`Unsupported backend: ${backend}`)
+  const svgOnly = graphical.length === 1 && graphical[0] === 'svg'
+  if (backend === 'svg' && graphical.length > 0 && !svgOnly)
+    throw new Error('The svg backend can only write SVG and MIDI')
   if (graphical.length === 0) return ['-dbackend=svg', '--svg', '-dno-print-pages']
-  if (graphical.length === 1 && graphical[0] === 'svg') return ['-dbackend=svg', '--svg']
+  if (svgOnly && backend !== 'cairo') return ['-dbackend=svg', '--svg']
   const args = ['-dbackend=cairo', ...graphical.map((f) => `--${f}`)]
   if (formats.has('png') && resolution !== undefined) args.push(`-dresolution=${resolution}`)
   return args
@@ -176,13 +184,14 @@ export async function compile(
     filename = 'score.ly',
     includePaths = [],
     format = 'svg',
+    backend,
     resolution,
     includeSettings,
     onLog = () => {},
   } = {},
 ) {
   if (typeof source !== 'string') throw new TypeError('LilyPond source must be a string')
-  const outputFlags = outputArgs(format, resolution)
+  const outputFlags = outputArgs(format, resolution, backend)
   const mainPath = inputPath(filename)
   const inputs = Object.entries(files).map(([name, bytes]) => [inputPath(name), bytes])
   const fontFiles = Object.entries(fonts).map(([name, bytes]) => [fontPath(name), bytes])

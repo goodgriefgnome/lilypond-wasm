@@ -21,6 +21,18 @@ test('Cairo PDF without Ghostscript', async () => {
   assert.equal(decode(pdf.files['score.pdf'].subarray(0, 5)), '%PDF-')
 })
 
+test('Cairo SVG on request', async () => {
+  const { files } = await compiler.compile(source, { format: 'svg', backend: 'cairo' })
+  // Cairo draws text as glyphs, so the title is not in the file as text.
+  assert.match(decode(files['score.svg']), /<svg[\s>]/)
+  assert.doesNotMatch(decode(files['score.svg']), /LilyPond in WebAssembly/)
+  await assert.rejects(
+    compiler.compile(source, { format: 'pdf', backend: 'svg' }),
+    /can only write SVG/,
+  )
+  await assert.rejects(compiler.compile(source, { backend: 'ps' }), /Unsupported backend/)
+})
+
 // Four compiles, each a second or so; the default 5s budget is not enough on a shared runner.
 test('PNG at 150 dpi, PS, SVG and PDF from one Cairo run; EPS alone', async () => {
   const many = await compiler.compile(source, {
